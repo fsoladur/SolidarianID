@@ -1,3 +1,143 @@
-<p>
-  Esto es la página de login del panel de administración.</p>
-<p>Registrate <a href='/register'>aquí</a></p>
+<section class='auth-container' aria-labelledby='login-title'>
+
+  <div
+    id='form-announcer'
+    class='sr-only'
+    aria-live='assertive'
+    aria-atomic='true'
+  ></div>
+
+  <div class='auth-card'>
+    <header class='auth-header'>
+      <img
+        src='/icons/solidarian-128x128.png'
+        alt='SolidarianID Logo'
+        class='auth-logo'
+      />
+      <h1 id='login-title' class='auth-title'>
+        Iniciar Sesión
+      </h1>
+      <p class='auth-subtitle'>
+        Accede al panel de administración de SolidarianID
+      </p>
+    </header>
+
+    {{#if error}}
+      <div class='alert alert-error' role='alert' aria-live='polite'>
+        <span
+          class='alert-icon icon-[lucide--alert-circle]'
+          aria-hidden='true'
+        ></span>
+        <p class='alert-message'>{{error}}</p>
+      </div>
+    {{/if}}
+
+    {{#if success}}
+      <div class='alert alert-success' role='alert' aria-live='polite'>
+        <span
+          class='alert-icon icon-[lucide--check-circle]'
+          aria-hidden='true'
+        ></span>
+        <p class='alert-message'>{{success}}</p>
+      </div>
+    {{/if}}
+
+    <form
+      id='login-form'
+      class='auth-form'
+      method='POST'
+      action='/login'
+      novalidate
+    >
+      <div class='form-group'>
+        <label for='email' class='form-label'>
+          Correo electrónico
+          <span class='form-label-required' aria-label='obligatorio'>*</span>
+        </label>
+        <div class='input-wrapper'>
+          <span
+            class='input-icon icon-[lucide--mail]'
+            aria-hidden='true'
+          ></span>
+          <input
+            type='email'
+            id='email'
+            name='email'
+            class='form-input form-input-with-icon'
+            placeholder='Ej: admin@solidarianid.org'
+            required
+            autocomplete='email'
+            aria-describedby='email-error'
+            aria-required='true'
+          />
+          <span class='input-icon-status' aria-hidden='true'></span>
+        </div>
+        <span id='email-error' class='form-error' role='alert'></span>
+      </div>
+
+      <div class='form-group'>
+        <label for='password' class='form-label'>
+          Contraseña
+          <span class='form-label-required' aria-label='obligatorio'>*</span>
+        </label>
+        <div class='input-wrapper'>
+          <span
+            class='input-icon icon-[lucide--lock]'
+            aria-hidden='true'
+          ></span>
+          <input
+            type='password'
+            id='password'
+            name='password'
+            class='form-input form-input-with-toggle'
+            placeholder='Introduce tu contraseña'
+            required
+            autocomplete='current-password'
+            aria-describedby='password-error'
+            aria-required='true'
+          />
+          <button
+            type='button'
+            class='password-toggle'
+            aria-label='Mostrar contraseña'
+            aria-controls='password'
+            aria-pressed='false'
+          >
+            <span class='icon-[lucide--eye]' aria-hidden='true'></span>
+          </button>
+          <span class='input-icon-status' aria-hidden='true'></span>
+        </div>
+        <span id='password-error' class='form-error' role='alert'></span>
+      </div>
+
+      <div class='form-group'>
+        <div class='form-checkbox-wrapper'>
+          <input
+            type='checkbox'
+            id='rememberMe'
+            name='rememberMe'
+            class='form-checkbox'
+          />
+          <label for='rememberMe' class='form-checkbox-label'>
+            Recordar mi sesión
+          </label>
+        </div>
+      </div>
+
+      <div class='auth-form-actions'>
+        <button type='submit' class='btn btn-primary btn-lg'>
+          <span class='icon-[lucide--log-in]' aria-hidden='true'></span>
+          <span>Iniciar sesión</span>
+        </button>
+      </div>
+
+      <div class='auth-forgot-password'>
+        <a href='/forgot-password' class='auth-footer-link'>
+          ¿Olvidaste tu contraseña?
+        </a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script defer src='/js/login-validation.js'></script>

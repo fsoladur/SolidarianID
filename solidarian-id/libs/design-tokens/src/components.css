@@ -1,7 +1,6 @@
 /*Componentes reutilizables de CSS para la aplicación  D*/
 @layer components {
   /*** Auth Component Styles (login y registro)***/
-
   .auth-container {
     @apply flex items-center justify-center min-h-screen px-4 py-6;
     @apply sm:px-6 sm:py-8 md:px-8 lg:py-12;
@@ -232,5 +231,28 @@
 
   .auth-form-actions {
     @apply pt-3 sm:pt-4;
+  }
+
+  .auth-forgot-password {
+    @apply text-center pt-2;
+  }
+
+  .form-checkbox-wrapper {
+    @apply flex items-center gap-2;
+  }
+
+  .form-checkbox {
+    @apply w-4 h-4 rounded cursor-pointer;
+    @apply focus:outline-none focus:ring-2 focus:ring-offset-1;
+    accent-color: var(--color-ocean-blue-600);
+    border: 1px solid var(--color-iron-300);
+    &:focus {
+      --tw-ring-color: var(--color-ocean-blue-500);
+    }
+  }
+
+  .form-checkbox-label {
+    @apply text-sm cursor-pointer select-none;
+    color: var(--color-pale-sky-600);
   }
 }
