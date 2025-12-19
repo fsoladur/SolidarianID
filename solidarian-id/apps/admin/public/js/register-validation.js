@@ -1,12 +1,21 @@
 (function () {
   'use strict';
 
+  /**
+   * Validation patterns and constants aligned with backend validation.constants.ts
+   * @see libs/value-objects/src/constants/validation.constants.ts
+   */
+
+  const PASSWORD_MIN_LENGTH = 12;
+
   const PATTERNS = {
     name: /^[a-zA-ZáéíóúüñÁÉÍÓÚÜÑàèìòùÀÈÌÒÙçÇ\s]+$/,
-    email: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-    phone: /^(\+?34)?[6-9]\d{8}$/,
-    password: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    phone: /^\+\d{1,3}\d{9}$/,
+    password: /^(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/,
     hasNumbers: /\d/,
+    hasUppercase: /[A-Z]/,
+    hasSpecialChar: /[\W_]/,
     hasSpecialChars: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~0-9]/,
   };
 
@@ -37,17 +46,21 @@
     phone: {
       required: 'El teléfono es obligatorio',
       invalid:
-        'Introduce un número de teléfono válido (ej: 612345678 o +34612345678)',
-      tooShort: 'El número de teléfono debe tener 9 dígitos',
+        'Introduce un número de teléfono en formato internacional (ej: +34612345678)',
+      tooShort:
+        'El número de teléfono debe tener al menos 9 dígitos después del código de país',
+      missingCountryCode:
+        'El número debe empezar con el código de país (ej: +34)',
     },
     password: {
       required: 'La contraseña es obligatoria',
-      tooShort: 'La contraseña debe tener al menos 8 caracteres',
+      tooShort: 'La contraseña debe tener al menos 12 caracteres',
       noUppercase: 'La contraseña debe contener al menos una letra mayúscula',
-      noLowercase: 'La contraseña debe contener al menos una letra minúscula',
       noNumber: 'La contraseña debe contener al menos un número',
+      noSpecialChar:
+        'La contraseña debe contener al menos un carácter especial (!@#$%^&*...)',
       invalid:
-        'La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número',
+        'La contraseña debe tener al menos 12 caracteres, una mayúscula, un número y un carácter especial',
     },
     confirmPassword: {
       required: 'Debes confirmar tu contraseña',
@@ -95,14 +108,19 @@
 
   function validatePhone(value) {
     const messages = ERROR_MESSAGES.phone;
+
     const cleanPhone = value.replaceAll(/[\s\-()]/g, '');
 
     if (!cleanPhone) {
       return { isValid: false, message: messages.required };
     }
+    if (!cleanPhone.startsWith('+')) {
+      return { isValid: false, message: messages.missingCountryCode };
+    }
 
-    const digitsOnly = cleanPhone.replaceAll(/\D/g, '');
-    if (digitsOnly.length < 9) {
+    const digitsOnly = cleanPhone.slice(1).replaceAll(/\D/g, '');
+
+    if (digitsOnly.length < 10) {
       return { isValid: false, message: messages.tooShort };
     }
 
@@ -120,20 +138,20 @@
       return { isValid: false, message: messages.required };
     }
 
-    if (value.length < 8) {
+    if (value.length < PASSWORD_MIN_LENGTH) {
       return { isValid: false, message: messages.tooShort };
     }
 
-    if (!/[A-Z]/.test(value)) {
+    if (!PATTERNS.hasUppercase.test(value)) {
       return { isValid: false, message: messages.noUppercase };
     }
 
-    if (!/[a-z]/.test(value)) {
-      return { isValid: false, message: messages.noLowercase };
+    if (!PATTERNS.hasNumbers.test(value)) {
+      return { isValid: false, message: messages.noNumber };
     }
 
-    if (!/\d/.test(value)) {
-      return { isValid: false, message: messages.noNumber };
+    if (!PATTERNS.hasSpecialChar.test(value)) {
+      return { isValid: false, message: messages.noSpecialChar };
     }
 
     return { isValid: true, message: '' };

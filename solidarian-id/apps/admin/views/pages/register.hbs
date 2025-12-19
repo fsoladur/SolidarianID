@@ -135,7 +135,7 @@
             id='phone'
             name='phone'
             class='form-input form-input-with-icon'
-            placeholder='Ej: 612345678'
+            placeholder='Ej: +34612345678'
             required
             autocomplete='tel'
             aria-describedby='phone-help phone-error'
@@ -143,7 +143,7 @@
           />
           <span class='input-icon-status' aria-hidden='true'></span>
         </div>
-        <span id='phone-help' class='form-help'>Formato: 612345678 o
+        <span id='phone-help' class='form-help'>Formato internacional:
           +34612345678</span>
         <span id='phone-error' class='form-error' role='alert'></span>
       </div>
@@ -163,8 +163,9 @@
             id='password'
             name='password'
             class='form-input form-input-with-toggle'
-            placeholder='Mínimo 8 caracteres'
+            placeholder='Mínimo 12 caracteres'
             required
+            minlength='12'
             autocomplete='new-password'
             aria-describedby='password-help password-error'
             aria-required='true'
@@ -181,7 +182,7 @@
           <span class='input-icon-status' aria-hidden='true'></span>
         </div>
         <span id='password-help' class='form-help'>
-          Mínimo 8 caracteres, una mayúscula, una minúscula y un número
+          Mínimo 12 caracteres, una mayúscula, un número y un carácter especial
         </span>
         <span id='password-error' class='form-error' role='alert'></span>
       </div>

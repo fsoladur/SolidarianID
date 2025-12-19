@@ -2,7 +2,7 @@
   'use strict';
 
   const PATTERNS = {
-    email: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   };
 
   const ERROR_MESSAGES = {
