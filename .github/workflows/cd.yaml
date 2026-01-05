@@ -14,7 +14,6 @@ jobs:
   cd:
     name: CD Pipeline
     runs-on: ubuntu-latest
-    environment: production
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
