@@ -30,7 +30,7 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
@@ -72,7 +72,7 @@ export default function RegisterPage() {
                   type="text"
                   placeholder="Pablo Peris Solano"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={e => setFullName(e.target.value)}
                   required
                   disabled={isLoading}
                 />
@@ -85,7 +85,7 @@ export default function RegisterPage() {
                   type="text"
                   placeholder="pabloperiss"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={e => setUsername(e.target.value)}
                   required
                   disabled={isLoading}
                 />
@@ -98,7 +98,7 @@ export default function RegisterPage() {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={e => setPassword(e.target.value)}
                     required
                     disabled={isLoading}
                   />
@@ -121,7 +121,7 @@ export default function RegisterPage() {
                   type="text"
                   placeholder="123456789"
                   value={mobilePhone}
-                  onChange={(e) => setMobilePhone(e.target.value)}
+                  onChange={e => setMobilePhone(e.target.value)}
                   required
                   disabled={isLoading}
                 />
@@ -134,7 +134,7 @@ export default function RegisterPage() {
                   type="text"
                   placeholder="Madrid"
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  onChange={e => setCity(e.target.value)}
                   required
                   disabled={isLoading}
                 />
@@ -147,7 +147,7 @@ export default function RegisterPage() {
                   type="text"
                   placeholder="ES"
                   value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
+                  onChange={e => setCountryCode(e.target.value)}
                   required
                   disabled={isLoading}
                 />
