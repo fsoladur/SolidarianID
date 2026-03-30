@@ -70,4 +70,32 @@ export class UsersRepositoryTypeORM extends RepositoryTypeORM<User, UserEntity> 
       return left(new RepositoryException(`Failed to find user by username: ${error}`));
     }
   }
+
+  async findByGoogleId(googleId: string): Promise<Either<RepositoryException | ValidationError, User | null>> {
+    try {
+      const userEntity = await this.usersRepository.findOne({
+        where: { googleId },
+      });
+      if (!userEntity) {
+        return right(null);
+      }
+      return this.userMapper.fromPersistence(userEntity);
+    } catch (error) {
+      return left(new RepositoryException(`Failed to find user by Google ID: ${error}`));
+    }
+  }
+
+  async findByEmail(email: string): Promise<Either<RepositoryException | ValidationError, User | null>> {
+    try {
+      const userEntity = await this.usersRepository.findOne({
+        where: { email },
+      });
+      if (!userEntity) {
+        return right(null);
+      }
+      return this.userMapper.fromPersistence(userEntity);
+    } catch (error) {
+      return left(new RepositoryException(`Failed to find user by email: ${error}`));
+    }
+  }
 }

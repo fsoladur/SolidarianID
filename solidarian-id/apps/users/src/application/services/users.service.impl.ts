@@ -4,13 +4,28 @@ import { UserConflictError } from '@app/users/domain/errors/userconflict-error';
 import { User } from '@app/users/domain/model/user';
 import { UsersPublisherPort } from '@app/users/domain/ports/users.publisher.port';
 import { UsersRepositoryPort } from '@app/users/domain/ports/users.repository.port';
-import { RegisterUserCommand, UpdateUserProfileCommand, UsersService } from '@app/users/domain/services/users.service';
+import {
+  OAuthProfile,
+  OAuthUserResult,
+  RegisterUserCommand,
+  UpdateUserProfileCommand,
+  UsersService,
+} from '@app/users/domain/services/users.service';
 import { PasswordManager } from '@app/utils/security/password-manager';
 import { ValidationError } from '@app/value-objects/errors/validation/validation-error';
 import { MobilePhone } from '@app/value-objects/model/mobile-phone';
 import { Username } from '@app/value-objects/model/username';
 import { Injectable } from '@nestjs/common';
 import { EventType } from '@solidarianid/kafka';
+
+/** Maximum characters taken from the email local-part when deriving an OAuth username. */
+const MAX_OAUTH_USERNAME_LENGTH = 14;
+
+/** Default city assigned to OAuth users who have not yet completed their profile. */
+const DEFAULT_OAUTH_CITY = 'Unknown';
+
+/** Default ISO 3166-1 alpha-2 placeholder for OAuth users who have not yet set their location. */
+const DEFAULT_OAUTH_COUNTRY_CODE = 'XX';
 
 @Injectable()
 export class UsersServiceImpl extends UsersService {
@@ -79,7 +94,7 @@ export class UsersServiceImpl extends UsersService {
 
     if (userOrError.isLeft()) return left(userOrError.value);
 
-    const passwordMatch = await this.passwordManager.comparePassword(password, userOrError.value.passwordHash);
+    const passwordMatch = await this.passwordManager.comparePassword(password, userOrError.value.passwordHash ?? '');
 
     return right(passwordMatch);
   }
@@ -147,5 +162,77 @@ export class UsersServiceImpl extends UsersService {
     }
 
     return right(false);
+  }
+
+  async findOrCreateOAuthUser(profile: OAuthProfile): Promise<Either<Error, OAuthUserResult>> {
+    // Check if user already exists by googleId
+    const existingByGoogleId = await this.usersRepository.findByGoogleId(profile.googleId);
+    if (existingByGoogleId.isLeft()) return left(existingByGoogleId.value);
+
+    if (existingByGoogleId.value) {
+      const existingUser = existingByGoogleId.value;
+      return right({
+        userId: existingUser.id.value,
+        username: existingUser.username,
+        email: existingUser.email ?? profile.email,
+      });
+    }
+
+    // Check if a user with the same email already exists (link accounts)
+    const existingByEmail = await this.usersRepository.findByEmail(profile.email);
+    if (existingByEmail.isLeft()) return left(existingByEmail.value);
+
+    if (existingByEmail.value) {
+      const existingUser = existingByEmail.value;
+      return right({
+        userId: existingUser.id.value,
+        username: existingUser.username,
+        email: profile.email,
+      });
+    }
+
+    // Create a new OAuth user with a derived username from the email local part
+    const baseUsername =
+      profile.email
+        .split('@')[0]
+        .replace(/[^A-Za-z0-9._]/g, '')
+        .slice(0, MAX_OAUTH_USERNAME_LENGTH) || 'user';
+    const username = await this.generateUniqueUsername(baseUsername);
+
+    const userOrError = User.createFromOAuth({
+      fullName: profile.fullName,
+      username,
+      email: profile.email,
+      googleId: profile.googleId,
+      city: DEFAULT_OAUTH_CITY,
+      countryCode: DEFAULT_OAUTH_COUNTRY_CODE,
+    });
+
+    if (userOrError.isLeft()) return left(userOrError.value);
+
+    const user = userOrError.value;
+    const saveResult = await this.usersRepository.save(user);
+    if (saveResult.isLeft()) return left(saveResult.value);
+
+    await this.usersPublisher.publish(EventType.USER_CREATED, user);
+
+    return right({
+      userId: user.id.value,
+      username: user.username,
+      email: profile.email,
+    });
+  }
+
+  private async generateUniqueUsername(base: string): Promise<string> {
+    let candidate = base;
+    let attempt = 0;
+    while (true) {
+      const exists = await this.usersRepository.existsByUsername(candidate);
+      if (exists.isRight() && !exists.value) {
+        return candidate;
+      }
+      attempt++;
+      candidate = `${base}${attempt}`;
+    }
   }
 }

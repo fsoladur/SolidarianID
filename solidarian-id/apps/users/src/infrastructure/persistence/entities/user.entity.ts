@@ -11,18 +11,26 @@ export class UserEntity {
   @Column({
     name: 'MobilePhone',
     unique: true,
+    nullable: true,
+    default: null,
   })
-  mobilePhone: string;
+  mobilePhone: string | null;
 
   @Column({ name: 'Username', unique: true })
   username: string;
 
-  @Column({ name: 'PasswordHash' })
-  passwordHash: string;
+  @Column({ name: 'PasswordHash', nullable: true, default: null })
+  passwordHash: string | null;
 
   @Column({ name: 'City' })
   city: string;
 
   @Column({ name: 'CountryCode', length: 2 })
   countryCode: string;
+
+  @Column({ name: 'Email', nullable: true, default: null, unique: true })
+  email: string | null;
+
+  @Column({ name: 'GoogleId', nullable: true, default: null, unique: true })
+  googleId: string | null;
 }

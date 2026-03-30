@@ -10,7 +10,7 @@ export class UserEventMapper extends Mapper<User, UserEventDto> {
     dto.id = user.id.value;
     dto.fullName = user.fullName;
     dto.username = user.username;
-    dto.mobilePhone = user.mobilePhone;
+    dto.mobilePhone = user.mobilePhone ?? '';
     dto.city = user.city;
     dto.countryCode = user.countryCode;
     return dto;

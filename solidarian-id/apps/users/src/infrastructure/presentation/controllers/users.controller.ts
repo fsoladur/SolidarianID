@@ -1,8 +1,12 @@
 import { RegisterUserCommand, UsersService } from '@app/users/domain/services/users.service';
 import { LoginUserDtoRequest } from '@app/users/infrastructure/presentation/dtos/login-user.request.dto';
+import { OAuthTokenResponseDto } from '@app/users/infrastructure/presentation/dtos/oauth-token.response.dto';
 import { RegisterUserDtoRequest } from '@app/users/infrastructure/presentation/dtos/register-user.request.dto';
 import { UpdateUserProfileDtoRequest } from '@app/users/infrastructure/presentation/dtos/update-user-profile.dto';
-import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, Res } from '@nestjs/common';
+import { GoogleOAuthGuard } from '@app/users/infrastructure/presentation/guards/google-oauth.guard';
+import { GoogleProfile } from '@app/users/infrastructure/presentation/strategies/google.strategy';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -14,12 +18,15 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 @Controller('/api/users')
 @ApiTags('Users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -100,5 +107,45 @@ export class UsersController {
     }
 
     response.status(HttpStatus.NO_CONTENT).send();
+  }
+
+  @Get('auth/google')
+  @UseGuards(GoogleOAuthGuard)
+  @ApiOperation({ summary: 'Initiate Google OAuth2 authentication flow' })
+  googleAuth(): void {
+    // Guard redirects to Google -- no body needed
+  }
+
+  @Get('auth/google/callback')
+  @UseGuards(GoogleOAuthGuard)
+  @ApiOperation({ summary: 'Google OAuth2 callback -- returns a JWT access token' })
+  @ApiOkResponse({ type: OAuthTokenResponseDto, description: 'JWT access token issued successfully' })
+  @ApiInternalServerErrorResponse({ description: 'Internal server error' })
+  async googleAuthCallback(@Req() req: Request, @Res() res: Response): Promise<void> {
+    const profile = req.user as GoogleProfile;
+
+    const result = await this.usersService.findOrCreateOAuthUser({
+      googleId: profile.googleId,
+      email: profile.email,
+      fullName: profile.fullName,
+    });
+
+    if (result.isLeft()) {
+      throw result.value;
+    }
+
+    const { userId, username, email } = result.value;
+
+    const accessToken = this.jwtService.sign({ sub: userId, username, email });
+
+    const response: OAuthTokenResponseDto = {
+      accessToken,
+      tokenType: 'Bearer',
+      userId,
+      username,
+      email,
+    };
+
+    res.status(HttpStatus.OK).json(response);
   }
 }

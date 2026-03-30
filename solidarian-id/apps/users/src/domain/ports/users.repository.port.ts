@@ -13,4 +13,8 @@ export abstract class UsersRepositoryPort extends Repository<User> {
   abstract existsByUsername(username: string, excludeUserId?: string): Promise<Either<RepositoryException, boolean>>;
 
   abstract findByUsername(username: string): Promise<Either<RepositoryException | ValidationError, User>>;
+
+  abstract findByGoogleId(googleId: string): Promise<Either<RepositoryException | ValidationError, User | null>>;
+
+  abstract findByEmail(email: string): Promise<Either<RepositoryException | ValidationError, User | null>>;
 }

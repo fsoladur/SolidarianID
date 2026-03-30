@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersServiceImpl } from '@app/users/application/services/users.service.impl';
 import { UsersRepositoryPort } from '@app/users/domain/ports/users.repository.port';
-import { RegisterUserCommand } from '@app/users/domain/services/users.service';
+import { OAuthProfile, RegisterUserCommand } from '@app/users/domain/services/users.service';
 import { right, left, Either } from '@app/ddd/either';
 import { ValidationError } from '@app/value-objects/errors/validation/validation-error';
 import { UserConflictError } from '@app/users/domain/errors/userconflict-error';
@@ -20,6 +20,8 @@ describe('UsersService Unit testing', () => {
     findById: jest.Mock;
     findAll: jest.Mock;
     findByUsername: jest.Mock;
+    findByGoogleId: jest.Mock;
+    findByEmail: jest.Mock;
   };
   let mockPasswordManager: {
     validateAndHashPassword: jest.Mock;
@@ -52,6 +54,8 @@ describe('UsersService Unit testing', () => {
       findById: jest.fn(),
       findAll: jest.fn(),
       findByUsername: jest.fn(),
+      findByGoogleId: jest.fn(),
+      findByEmail: jest.fn(),
     };
 
     mockPasswordManager = {
@@ -1117,6 +1121,134 @@ describe('UsersService Unit testing', () => {
             existingUserOrError.value.passwordHash,
           );
         });
+      });
+    });
+  });
+
+  describe('UsersService.findOrCreateOAuthUser (White Box Testing)', () => {
+    const validOAuthProfile: OAuthProfile = {
+      googleId: 'google-id-123',
+      email: 'john.doe@gmail.com',
+      fullName: 'John Doe',
+    };
+
+    const existingOAuthUser = User.createFromOAuth({
+      fullName: 'John Doe',
+      username: 'johndoe',
+      email: 'john.doe@gmail.com',
+      googleId: 'google-id-123',
+      city: 'Unknown',
+      countryCode: 'XX',
+    }).value as User;
+
+    describe('Path 1: User found by googleId (existing OAuth user)', () => {
+      it('should return existing user data when found by googleId', async () => {
+        mockRepo.findByGoogleId.mockResolvedValueOnce(right(existingOAuthUser));
+
+        const result = await service.findOrCreateOAuthUser(validOAuthProfile);
+
+        expect(result.isRight()).toBe(true);
+        if (result.isRight()) {
+          expect(result.value.username).toBe('johndoe');
+          expect(result.value.email).toBe('john.doe@gmail.com');
+        }
+        expect(mockRepo.findByEmail).not.toHaveBeenCalled();
+        expect(mockRepo.save).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Path 2: Repository error on findByGoogleId', () => {
+      it('should return RepositoryException when findByGoogleId fails', async () => {
+        const repoError = new RepositoryException('DB connection failed');
+        mockRepo.findByGoogleId.mockResolvedValueOnce(left(repoError));
+
+        const result = await service.findOrCreateOAuthUser(validOAuthProfile);
+
+        expect(result.isLeft()).toBe(true);
+        if (result.isLeft()) {
+          expect(result.value).toBeInstanceOf(RepositoryException);
+        }
+        expect(mockRepo.findByEmail).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Path 3: User found by email (account linking)', () => {
+      it('should return existing user data when found by email', async () => {
+        const existingUserByEmail = User.createFromOAuth({
+          fullName: 'John Doe',
+          username: 'existinguser',
+          email: 'john.doe@gmail.com',
+          googleId: 'different-google-id',
+          city: 'Madrid',
+          countryCode: 'ES',
+        }).value as User;
+
+        mockRepo.findByGoogleId.mockResolvedValueOnce(right(null));
+        mockRepo.findByEmail.mockResolvedValueOnce(right(existingUserByEmail));
+
+        const result = await service.findOrCreateOAuthUser(validOAuthProfile);
+
+        expect(result.isRight()).toBe(true);
+        if (result.isRight()) {
+          expect(result.value.username).toBe('existinguser');
+          expect(result.value.email).toBe('john.doe@gmail.com');
+        }
+        expect(mockRepo.save).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Path 4: New OAuth user created (Happy Path)', () => {
+      it('should create and return a new user when not found by googleId or email', async () => {
+        mockRepo.findByGoogleId.mockResolvedValueOnce(right(null));
+        mockRepo.findByEmail.mockResolvedValueOnce(right(null));
+        mockRepo.existsByUsername.mockResolvedValueOnce(right(false));
+        mockRepo.save.mockResolvedValueOnce(right(undefined));
+        mockKafkaPublisher.publish.mockResolvedValueOnce(undefined);
+
+        const result = await service.findOrCreateOAuthUser(validOAuthProfile);
+
+        expect(result.isRight()).toBe(true);
+        if (result.isRight()) {
+          expect(result.value.email).toBe(validOAuthProfile.email);
+          expect(typeof result.value.userId).toBe('string');
+          expect(typeof result.value.username).toBe('string');
+        }
+        expect(mockRepo.save).toHaveBeenCalledTimes(1);
+        expect(mockKafkaPublisher.publish).toHaveBeenCalledTimes(1);
+      });
+
+      it('should generate a unique username when the base username is taken', async () => {
+        mockRepo.findByGoogleId.mockResolvedValueOnce(right(null));
+        mockRepo.findByEmail.mockResolvedValueOnce(right(null));
+        // First username attempt is taken, second is free
+        mockRepo.existsByUsername
+          .mockResolvedValueOnce(right(true))
+          .mockResolvedValueOnce(right(false));
+        mockRepo.save.mockResolvedValueOnce(right(undefined));
+        mockKafkaPublisher.publish.mockResolvedValueOnce(undefined);
+
+        const result = await service.findOrCreateOAuthUser(validOAuthProfile);
+
+        expect(result.isRight()).toBe(true);
+        expect(mockRepo.existsByUsername).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe('Path 5: Repository error on save', () => {
+      it('should return RepositoryException when save fails', async () => {
+        const repoError = new RepositoryException('Save failed');
+        mockRepo.findByGoogleId.mockResolvedValueOnce(right(null));
+        mockRepo.findByEmail.mockResolvedValueOnce(right(null));
+        mockRepo.existsByUsername.mockResolvedValueOnce(right(false));
+        mockRepo.save.mockResolvedValueOnce(left(repoError));
+
+        const result = await service.findOrCreateOAuthUser(validOAuthProfile);
+
+        expect(result.isLeft()).toBe(true);
+        if (result.isLeft()) {
+          expect(result.value).toBeInstanceOf(RepositoryException);
+        }
+        expect(mockKafkaPublisher.publish).not.toHaveBeenCalled();
       });
     });
   });

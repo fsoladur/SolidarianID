@@ -28,6 +28,12 @@ export abstract class UsersService {
     userId: string,
     updateUserProfileCommand: UpdateUserProfileCommand,
   ): Promise<Either<ValidationError | RepositoryException, void>>;
+
+  /**
+   * Busca un usuario por su ID de proveedor OAuth (Google) o lo crea si no existe.
+   * @param profile Datos del perfil del proveedor OAuth
+   */
+  abstract findOrCreateOAuthUser(profile: OAuthProfile): Promise<Either<Error, OAuthUserResult>>;
 }
 
 export interface RegisterUserCommand {
@@ -45,4 +51,16 @@ export interface UpdateUserProfileCommand {
   mobilePhone?: string;
   city?: string;
   countryCode?: string;
+}
+
+export interface OAuthProfile {
+  googleId: string;
+  email: string;
+  fullName: string;
+}
+
+export interface OAuthUserResult {
+  userId: string;
+  username: string;
+  email: string;
 }

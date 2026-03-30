@@ -11,9 +11,11 @@ import { FullName } from '@app/value-objects/model/fullname';
 export interface UserProps {
   fullName: FullName;
   username: Username;
-  mobilePhone: MobilePhone;
-  passwordHash: HashedPassword;
+  mobilePhone?: MobilePhone;
+  passwordHash?: HashedPassword;
   location: UserLocation;
+  email?: string;
+  googleId?: string;
 }
 
 export interface UserCreationProps {
@@ -21,6 +23,15 @@ export interface UserCreationProps {
   username: string;
   mobilePhone: string;
   passwordHash: string;
+  city: string;
+  countryCode: string;
+}
+
+export interface UserOAuthCreationProps {
+  fullName: string;
+  username: string;
+  email: string;
+  googleId: string;
   city: string;
   countryCode: string;
 }
@@ -34,12 +45,12 @@ export class User extends Entity<UserProps> {
     return this.props.username.value;
   }
 
-  get mobilePhone(): string {
-    return this.props.mobilePhone.value;
+  get mobilePhone(): string | undefined {
+    return this.props.mobilePhone?.value;
   }
 
-  get passwordHash(): string {
-    return this.props.passwordHash.value;
+  get passwordHash(): string | undefined {
+    return this.props.passwordHash?.value;
   }
 
   get city(): string {
@@ -52,6 +63,14 @@ export class User extends Entity<UserProps> {
 
   get fullName(): string {
     return this.props.fullName.value;
+  }
+
+  get email(): string | undefined {
+    return this.props.email;
+  }
+
+  get googleId(): string | undefined {
+    return this.props.googleId;
   }
 
   private set username(username: Username) {
@@ -212,6 +231,48 @@ export class User extends Entity<UserProps> {
         mobilePhone: mobilePhoneOrError.value,
         passwordHash: passwordHashOrError.value,
         location: locationOrError.value,
+      },
+      entityId,
+    );
+
+    return right(user);
+  }
+
+  public static createFromOAuth(props: UserOAuthCreationProps, id?: string): Either<ValidationError, User> {
+    let entityId: UniqueEntityID | undefined;
+    if (id) {
+      const entityIdOrError = UniqueEntityID.create(id);
+      if (entityIdOrError.isLeft()) {
+        return left(entityIdOrError.value);
+      }
+      entityId = entityIdOrError.value;
+    }
+
+    const usernameOrError = Username.create(props.username);
+    if (usernameOrError.isLeft()) {
+      return left(usernameOrError.value);
+    }
+
+    const locationOrError = UserLocation.create({
+      city: props.city,
+      countryCode: props.countryCode,
+    });
+    if (locationOrError.isLeft()) {
+      return left(locationOrError.value);
+    }
+
+    const fullNameOrError = FullName.create(props.fullName);
+    if (fullNameOrError.isLeft()) {
+      return left(fullNameOrError.value);
+    }
+
+    const user = new User(
+      {
+        fullName: fullNameOrError.value,
+        username: usernameOrError.value,
+        location: locationOrError.value,
+        email: props.email,
+        googleId: props.googleId,
       },
       entityId,
     );

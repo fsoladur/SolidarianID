@@ -19,6 +19,7 @@ async function bootstrap() {
     .setTitle('SolidarianID: Users Microservice')
     .setDescription('The SolidarianID`s Users Microservice API documentation')
     .setVersion('0.1')
+    .addBearerAuth()
     .build();
   const document: OpenAPIObject = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/users/docs', app, document);
